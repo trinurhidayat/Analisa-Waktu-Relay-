@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analisa Sinkronisasi Waktu Gangguan Relay</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 20px; background: #f4f6f9; color: #222; }
+    h2 { margin-bottom: 5px; color: #0f3d5e; }
+    p.sub { margin-top: 0; color: #555; font-size: 14px; }
+    .toolbar { margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button { padding: 8px 14px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn-add { background: #007bff; color: white; }
+    .btn-export { background: #198754; color: white; }
+    .btn-del { background: #dc3545; color: white; padding: 4px 8px; }
+    .table-wrap { overflow-x: auto; background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #d0d7de; padding: 8px; text-align: center; }
+    th { background: #0f3d5e; color: white; white-space: nowrap; }
+    input[type="text"], input[type="time"] {
+      padding: 5px; border: 1px solid #ccc; border-radius: 4px; font-family: monospace; font-size: 13px;
+    }
+    input[type="text"] { width: 110px; font-family: inherit; }
+    .col-highlight { background: #fff8e6; font-weight: bold; color: #b45309; }
+    .badge-ok { color: #15803d; font-weight: bold; }
+    .badge-diff { color: #b91c1c; font-weight: bold; }
+    .badge-ref { color: #0369a1; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h2>Analisa Ketepatan Waktu Gangguan Relay</h2>
+  <p class="sub">Baris pertama otomatis dijadikan acuan <b>Jam Gangguan</b>. Toleransi kesesuaian default: ±2 detik.</p>
+
+  <div class="toolbar">
+    <button class="btn-add" onclick="tambahBaris()">+ Tambah Relay</button>
+    <button class="btn-export" onclick="exportCSV()">Download CSV / Excel</button>
+    <label style="font-size: 13px;">
+      Toleransi Sesuai (detik): 
+      <input type="number" id="toleransi" value="2" min="0" style="width: 50px; padding: 4px;" onchange="hitungSemua()">
+    </label>
+  </div>
+
+  <div class="table-wrap">
+    <table id="tabelAnalisa">
+      <thead>
+        <tr>
+          <th>RELAY</th>
+          <th>INDIKASI</th>
+          <th>WAKTU EVENT</th>
+          <th>JAM FOTO RELAY</th>
+          <th>JAM FOTO AKTUAL</th>
+          <th>SELISIH WAKTU</th>
+          <th>KETEPATAN WAKTU</th>
+          <th>KETERANGAN</th>
+          <th>AKSI</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // Data awal sesuai contoh kasus
+    const dataAwal = [
+      { relay: "MPU", indikasi: "REF LV TRIP", event: "03:01:21", relayJam: "12:25:12", aktualJam: "12:25:12" },
+      { relay: "BPU", indikasi: "GFR PICKUP", event: "20:01:20", relayJam: "05:25:03", aktualJam: "12:25:04" },
+      { relay: "INCOMING", indikasi: "GFR PICKUP", event: "20:01:00", relayJam: "05:05:07", aktualJam: "12:05:07" },
+      { relay: "ASTER 1", indikasi: "GFR PICKUP", event: "02:55:17", relayJam: "11:46:29", aktualJam: "11:52:33" },
+      { relay: "ASTER 2", indikasi: "GFR PICKUP", event: "02:48:58", relayJam: "11:42:44", aktualJam: "11:55:06" },
+      { relay: "ASTER 3", indikasi: "GFR PICKUP", event: "02:51:59", relayJam: "12:04:41", aktualJam: "12:14:03" },
+      { relay: "NGARAK", indikasi: "NIHIL", event: "", relayJam: "12:08:01", aktualJam: "12:16:46" }
+    ];
+
+    function keDetik(str) {
+      if (!str) return null;
+      const parts = str.split(':').map(Number);
+      return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+    }
+
+    function keFormatJam(totalDetik, izinkanMinus = false) {
+      if (totalDetik === null || isNaN(totalDetik)) return "-";
+      let tanda = "";
+      if (izinkanMinus && totalDetik < 0) {
+        tanda = "-";
+        totalDetik = Math.abs(totalDetik);
+      } else {
+        // Wrap around 24 jam (86400 detik)
+        totalDetik = ((totalDetik % 86400) + 86400) % 86400;
+      }
+      const jam = String(Math.floor(totalDetik / 3600)).padStart(2, '0');
+      const menit = String(Math.floor((totalDetik % 3600) / 60)).padStart(2, '0');
+      const detik = String(totalDetik % 60).padStart(2, '0');
+      return `${tanda}${jam}:${menit}:${detik}`;
+    }
+
+    function tambahBaris(item = { relay: "", indikasi: "", event: "", relayJam: "", aktualJam: "" }) {
+      const tbody = document.getElementById("tbody");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="text" value="${item.relay}" placeholder="Nama Relay" oninput="hitungSemua()"></td>
+        <td><input type="text" value="${item.indikasi}" placeholder="Indikasi" oninput="hitungSemua()"></td>
+        <td><input type="time" step="1" value="${item.event}" oninput="hitungSemua()"></td>
+        <td><input type="time" step="1" value="${item.relayJam}" oninput="hitungSemua()"></td>
+        <td><input type="time" step="1" value="${item.aktualJam}" oninput="hitungSemua()"></td>
+        <td class="selisih">00:00:00</td>
+        <td class="ketepatan col-highlight">-</td>
+        <td class="keterangan">-</td>
+        <td><button class="btn-del" onclick="hapusBaris(this)">X</button></td>
+      `;
+      tbody.appendChild(tr);
+      hitungSemua();
+    }
+
+    function hapusBaris(btn) {
+      btn.closest("tr").remove();
+      hitungSemua();
+    }
+
+    function hitungSemua() {
+      const rows = document.querySelectorAll("#tbody tr");
+      const toleransi = parseInt(document.getElementById("toleransi").value) || 0;
+      let detikReferensi = null;
+
+      rows.forEach((row, index) => {
+        const inputs = row.querySelectorAll("input");
+        const evSec = keDetik(inputs[2].value);
+        const relSec = keDetik(inputs[3].value);
+        const aktSec = keDetik(inputs[4].value);
+
+        const tdSelisih = row.querySelector(".selisih");
+        const tdKetepatan = row.querySelector(".ketepatan");
+        const tdKet = row.querySelector(".keterangan");
+
+        if (relSec !== null && aktSec !== null) {
+          const diffSec = aktSec - relSec;
+          tdSelisih.textContent = keFormatJam(diffSec, true);
+
+          if (evSec !== null) {
+            const tepatSec = ((evSec + diffSec) % 86400 + 86400) % 86400;
+            tdKetepatan.textContent = keFormatJam(tepatSec, false);
+
+            if (index === 0) {
+              detikReferensi = tepatSec;
+              tdKet.innerHTML = `<span class="badge-ref">JAM GANGGUAN</span>`;
+            } else if (detikReferensi !== null) {
+              // Hitung selisih terpendek terhadap jam gangguan (antisipasi lewat tengah malam)
+              let bedaRef = Math.abs(tepatSec - detikReferensi);
+              if (bedaRef > 43200) bedaRef = 86400 - bedaRef;
+
+              if (bedaRef <= toleransi) {
+                tdKet.innerHTML = `<span class="badge-ok">SESUAI JAM GANGGUAN</span>`;
+              } else {
+                tdKet.innerHTML = `<span class="badge-diff">SELISIH ${bedaRef} DETIK</span>`;
+              }
+            }
+          } else {
+            tdKetepatan.textContent = keFormatJam(diffSec, true);
+            tdKet.textContent = "";
+          }
+        } else {
+          tdSelisih.textContent = "-";
+          tdKetepatan.textContent = "-";
+          tdKet.textContent = "-";
+        }
+      });
+    }
+
+    function exportCSV() {
+      const rows = document.querySelectorAll("#tabelAnalisa tr");
+      let csv = [];
+      rows.forEach(row => {
+        const cols = row.querySelectorAll("th, td");
+        let rowData = [];
+        for (let i = 0; i < cols.length - 1; i++) {
+          const input = cols[i].querySelector("input");
+          const val = input ? input.value : cols[i].innerText;
+          rowData.push(`"${val}"`);
+        }
+        csv.push(rowData.join(","));
+      });
+      const blob = new Blob([csv.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Analisa_Waktu_Gangguan.csv";
+      a.click();
+    }
+
+    // Muat data awal
+    dataAwal.forEach(item => tambahBaris(item));
+  </script>
+</body>
+</html>
