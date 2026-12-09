@@ -20,15 +20,16 @@
     .control-group { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; }
     .control-group input { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; }
     .table-wrap { overflow-x: auto; background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.07); margin-bottom: 20px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 5px; text-align: center; }
     th { background: #0f3d5e; color: white; white-space: nowrap; font-weight: 600; }
-    td input[type="text"], td select {
+    td input[type="text"], td input[type="number"], td select {
       padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12.5px; box-sizing: border-box;
     }
-    .inp-text { width: 115px; }
-    .inp-ket { width: 165px; }
-    .inp-time { width: 108px; font-family: 'Consolas', monospace; text-align: center; }
+    .inp-text { width: 105px; }
+    .inp-ket { width: 150px; }
+    .inp-time { width: 102px; font-family: 'Consolas', monospace; text-align: center; }
+    .inp-ms { width: 65px; font-family: 'Consolas', monospace; text-align: center; }
     .col-highlight { background: #fffbeb; font-weight: bold; color: #b45309; font-family: 'Consolas', monospace; }
     .mono { font-family: 'Consolas', monospace; }
     .badge-ok { color: #15803d; font-weight: bold; }
@@ -42,13 +43,13 @@
     }
     .chart-card { display: none; background: white; border-radius: 8px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow-x: auto; }
     .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    #timelineSvg { width: 100%; min-width: 980px; height: auto; display: block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; }
+    #timelineSvg { width: 100%; min-width: 1020px; height: auto; display: block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; }
   </style>
 </head>
 <body>
 
   <h2>Analisa Ketepatan Waktu & Rekonstruksi Kronologi Proteksi</h2>
-  <p class="sub">Isi tabel sesuai data relay/bay (format jam mendukung <b>HH:MM:SS</b> maupun <b>HH:MM:SS.mmm</b>), lalu klik <b>Create Gambar Visual</b>.</p>
+  <p class="sub">Isi tabel sesuai data relay/bay (mendukung <b>HH:MM:SS</b> maupun <b>HH:MM:SS.mmm</b>). Isi kolom <b>Jendela PMT (ms)</b> pada bay yang trip jika ingin menampilkan durasi buka PMT masing-masing bay, lalu klik <b>Create Gambar Visual</b>.</p>
 
   <div class="toolbar">
     <button class="btn-add" onclick="tambahBaris()">+ Tambah Relay / Bay</button>
@@ -58,15 +59,11 @@
     
     <div class="control-group">
       <label>Judul Grafik:</label>
-      <input type="text" id="judulGrafik" value="Rekonstruksi Kronologi Urutan Kerja Proteksi" style="width: 290px;">
+      <input type="text" id="judulGrafik" value="Rekonstruksi Kronologi Urutan Kerja Proteksi" style="width: 280px;">
     </div>
     <div class="control-group">
-      <label>Toleransi (detik):</label>
+      <label>Toleransi Sinkron (dtk):</label>
       <input type="number" id="toleransi" value="2" min="0" step="0.1" style="width: 55px;" oninput="hitungTabelSaja()">
-    </div>
-    <div class="control-group">
-      <label>Jendela Buka PMT (ms):</label>
-      <input type="number" id="jendelaPMT" value="80" min="0" style="width: 60px;">
     </div>
   </div>
 
@@ -74,15 +71,17 @@
     <table id="tabelAnalisa">
       <thead>
         <tr>
+          <th title="Pilih baris sebagai titik acuan t = 0">ACUAN<br>t = 0</th>
           <th>RELAY / BAY</th>
           <th>INDIKASI</th>
           <th>KATEGORI PLOT</th>
           <th>WAKTU EVENT</th>
           <th>JAM FOTO RELAY</th>
           <th>JAM FOTO AKTUAL</th>
+          <th>JENDELA<br>PMT (ms)</th>
           <th>SELISIH WAKTU</th>
           <th>KETEPATAN WAKTU</th>
-          <th>CATATAN GRAFIK (OPSIONAL)</th>
+          <th>CATATAN GRAFIK</th>
           <th>STATUS SINKRON</th>
           <th>AKSI</th>
         </tr>
@@ -91,12 +90,10 @@
     </table>
   </div>
 
-  <!-- Kotak panduan sebelum tombol Create Gambar Visual diklik -->
   <div id="placeholderBox" class="placeholder-box">
     Belum ada grafik yang dibuat. Lengkapi data pada tabel di atas lalu tekan tombol <b style="color:#ea580c;">Create Gambar Visual</b> untuk menghasilkan diagram kronologi waktu.
   </div>
 
-  <!-- Wadah Grafik Dinamis -->
   <div id="chartCard" class="chart-card">
     <div class="chart-header">
       <div>
@@ -110,10 +107,12 @@
       </div>
       <button class="btn-png" onclick="exportPNG()">Download Gambar (PNG)</button>
     </div>
-    <svg id="timelineSvg" viewBox="0 0 1100 450" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="timelineSvg" viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
 
   <script>
+    let manualAcuanIndex = null;
+
     function keDetik(str) {
       if (!str || !str.trim()) return null;
       const clean = str.trim().replace(',', '.');
@@ -147,12 +146,11 @@
       return `${tanda}${jam}:${menit}:${detikUtuh}`;
     }
 
-    // Otomatis pilih kategori warna berdasarkan teks indikasi yang diketik pengguna
     function deteksiKategoriOtomatis(inputIndikasi) {
       const tr = inputIndikasi.closest("tr");
       const select = tr.querySelector("select");
       const val = inputIndikasi.value.toUpperCase();
-      if (val.includes("OPEN") || val.includes("PMT")) {
+      if (val.includes("OPEN") || val.includes("CB")) {
         select.value = "CB_OPEN";
       } else if (val.includes("TRIP")) {
         select.value = "TRIP_UTAMA";
@@ -164,14 +162,21 @@
       hitungTabelSaja();
     }
 
-    function tambahBaris(item = { relay: "", indikasi: "", jenis: "PICKUP", event: "", relayJam: "", aktualJam: "", catatan: "" }) {
+    function pilihAcuanManual(radio) {
+      const rows = Array.from(document.querySelectorAll("#tbody tr"));
+      manualAcuanIndex = rows.indexOf(radio.closest("tr"));
+      hitungTabelSaja();
+    }
+
+    function tambahBaris(item = { relay: "", indikasi: "", jenis: "PICKUP", event: "", relayJam: "", aktualJam: "", pmtMs: "", catatan: "" }) {
       const tbody = document.getElementById("tbody");
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><input type="text" class="inp-text" value="${item.relay}" placeholder="Misal: Penyulang / Incoming"></td>
-        <td><input type="text" class="inp-text" value="${item.indikasi}" placeholder="Misal: 51G TRIP / CB OPEN" oninput="deteksiKategoriOtomatis(this)"></td>
+        <td><input type="radio" name="acuanRadio" title="Jadikan baris ini sebagai t = 0" onclick="pilihAcuanManual(this)"></td>
+        <td><input type="text" class="inp-text" value="${item.relay}" placeholder="Nama Bay" oninput="hitungTabelSaja()"></td>
+        <td><input type="text" class="inp-text" value="${item.indikasi}" placeholder="Indikasi" oninput="deteksiKategoriOtomatis(this)"></td>
         <td>
-          <select>
+          <select onchange="hitungTabelSaja()">
             <option value="PICKUP" ${item.jenis === 'PICKUP' ? 'selected' : ''}>PICKUP (Biru)</option>
             <option value="TRIP_UTAMA" ${item.jenis === 'TRIP_UTAMA' ? 'selected' : ''}>TRIP UTAMA (Hijau)</option>
             <option value="TRIP_LAIN" ${item.jenis === 'TRIP_LAIN' ? 'selected' : ''}>TRIP SUSULAN (Merah)</option>
@@ -182,9 +187,10 @@
         <td><input type="text" class="inp-time" value="${item.event}" placeholder="00:00:00.000" oninput="hitungTabelSaja()"></td>
         <td><input type="text" class="inp-time" value="${item.relayJam}" placeholder="00:00:00" oninput="hitungTabelSaja()"></td>
         <td><input type="text" class="inp-time" value="${item.aktualJam}" placeholder="00:00:00" oninput="hitungTabelSaja()"></td>
+        <td><input type="number" class="inp-ms" value="${item.pmtMs || ''}" placeholder="ms" min="0" oninput="hitungTabelSaja()"></td>
         <td class="selisih mono">-</td>
         <td class="ketepatan col-highlight">-</td>
-        <td><input type="text" class="inp-ket" value="${item.catatan || ''}" placeholder="Keterangan tambahan"></td>
+        <td><input type="text" class="inp-ket" value="${item.catatan || ''}" placeholder="Catatan tambahan"></td>
         <td class="keterangan">-</td>
         <td><button class="btn-del" onclick="hapusBaris(this)">X</button></td>
       `;
@@ -193,34 +199,38 @@
 
     function hapusBaris(btn) {
       btn.closest("tr").remove();
+      manualAcuanIndex = null;
       hitungTabelSaja();
     }
 
     function resetTabel() {
+      manualAcuanIndex = null;
       document.getElementById("tbody").innerHTML = "";
       document.getElementById("chartCard").style.display = "none";
       document.getElementById("placeholderBox").style.display = "block";
       tambahBaris();
       tambahBaris();
       tambahBaris();
+      tambahBaris();
     }
 
-    // Menghitung kolom selisih & ketepatan waktu di tabel tanpa mengubah grafik dulu
     function hitungTabelSaja() {
-      const rows = document.querySelectorAll("#tbody tr");
+      const rows = Array.from(document.querySelectorAll("#tbody tr"));
       const toleransi = parseFloat(document.getElementById("toleransi").value) || 0;
       let daftarValid = [];
 
-      rows.forEach((row) => {
+      rows.forEach((row, idx) => {
         const inputs = row.querySelectorAll("input");
         const selectJenis = row.querySelector("select").value;
 
-        const namaRelay = inputs[0].value.trim();
-        const indikasi = inputs[1].value.trim();
-        const evRaw = inputs[2].value;
-        const relRaw = inputs[3].value;
-        const aktRaw = inputs[4].value;
-        const catatanGrafik = inputs[5].value.trim();
+        // inputs[0] = radio, [1] = relay, [2] = indikasi, [3] = event, [4] = relayJam, [5] = aktualJam, [6] = pmtMs, [7] = catatan
+        const namaRelay = inputs[1].value.trim();
+        const indikasi = inputs[2].value.trim();
+        const evRaw = inputs[3].value;
+        const relRaw = inputs[4].value;
+        const aktRaw = inputs[5].value;
+        const pmtMsVal = parseFloat(inputs[6].value);
+        const catatanGrafik = inputs[7].value.trim();
 
         const adaMs = (evRaw + relRaw + aktRaw).includes('.') || (evRaw + relRaw + aktRaw).includes(',');
         const evSec = keDetik(evRaw);
@@ -237,17 +247,20 @@
 
           if (evSec !== null) {
             const tepatSec = ((evSec + diffSec) % 86400 + 86400) % 86400;
-            const tepatStr = keFormatJam(tepatSec, false, adaMs);
+            const tepatStr = keFormatJam(tepatSec, false, adaMs || (!isNaN(pmtMsVal) && pmtMsVal > 0));
             tdKetepatan.textContent = tepatStr;
 
             daftarValid.push({
-              row,
+              rowIdx: idx,
+              radio: inputs[0],
               tdKet,
-              relay: namaRelay || "Relay",
+              relay: namaRelay || `Bay ${idx + 1}`,
               indikasi: indikasi || "-",
               jenis: selectJenis,
               tepatSec,
               waktuStr: tepatStr,
+              pmtMs: (!isNaN(pmtMsVal) && pmtMsVal > 0) ? pmtMsVal : null,
+              adaMs,
               catatan: catatanGrafik
             });
           } else {
@@ -261,41 +274,101 @@
         }
       });
 
-      if (daftarValid.length === 0) return [];
+      if (daftarValid.length === 0) return { events: [], pmtWindows: [] };
 
-      // Cari waktu paling awal sebagai titik referensi t = 0
-      let acuanSec = daftarValid[0].tepatSec;
-      daftarValid.forEach(item => {
-        let diff = item.tepatSec - acuanSec;
-        if (diff < -43200) diff += 86400;
-        if (diff > 43200) diff -= 86400;
-        if (diff < 0) acuanSec = item.tepatSec;
-      });
+      // Tentukan acuan t = 0:
+      // 1. Jika user memilih radio manual, pakai baris tersebut
+      // 2. Jika otomatis, cari kelompok waktu terbanyak (konsensus ketepatan waktu), jika seri ambil paling awal
+      let acuanItem = null;
+      if (manualAcuanIndex !== null) {
+        acuanItem = daftarValid.find(d => d.rowIdx === manualAcuanIndex);
+      }
+      if (!acuanItem) {
+        let bestCount = -1;
+        daftarValid.forEach(cand => {
+          const count = daftarValid.filter(other => {
+            let d = Math.abs(other.tepatSec - cand.tepatSec);
+            if (d > 43200) d = 86400 - d;
+            return d <= toleransi;
+          }).length;
+          if (count > bestCount) {
+            bestCount = count;
+            acuanItem = cand;
+          }
+        });
+      }
 
-      // Hitung t relatif terhadap acuan paling awal & update status sinkron di tabel
+      // Sinkronkan centang radio pada baris acuan
+      rows.forEach(r => r.querySelector("input[type='radio']").checked = false);
+      if (acuanItem) acuanItem.radio.checked = true;
+
+      const acuanSec = acuanItem.tepatSec;
+      let eventsGrafik = [];
+      let pmtWindows = [];
+
       daftarValid.forEach(item => {
         let relTime = item.tepatSec - acuanSec;
         if (relTime < -43200) relTime += 86400;
         if (relTime > 43200) relTime -= 86400;
         item.t = relTime;
 
+        // Status Sinkron di tabel
         if (Math.abs(relTime) < 0.0005) {
-          item.tdKet.innerHTML = `<span class="badge-ref">AWAL (t = 0)</span>`;
-        } else if (relTime <= toleransi) {
-          item.tdKet.innerHTML = `<span class="badge-ok">+${relTime.toFixed(3)} dtk</span>`;
+          item.tdKet.innerHTML = `<span class="badge-ref">SESUAI / ACUAN (t = 0)</span>`;
+        } else if (Math.abs(relTime) <= toleransi) {
+          const sign = relTime >= 0 ? "+" : "";
+          item.tdKet.innerHTML = `<span class="badge-ok">SESUAI (${sign}${relTime.toFixed(3)} dtk)</span>`;
         } else {
-          item.tdKet.innerHTML = `<span class="badge-diff">+${relTime.toFixed(3)} dtk</span>`;
+          const sign = relTime >= 0 ? "+" : "";
+          item.tdKet.innerHTML = `<span class="badge-diff">SELISIH ${sign}${relTime.toFixed(3)} dtk</span>`;
+        }
+
+        if (item.jenis !== "NIHIL") {
+          eventsGrafik.push({
+            relay: item.relay,
+            indikasi: item.indikasi,
+            jenis: item.jenis,
+            waktuStr: item.waktuStr,
+            t: item.t,
+            catatan: item.catatan
+          });
+
+          // Jika bay ini memiliki opsi Jendela PMT (ms), buat blok arsiran & event CB OPEN otomatis
+          if (item.pmtMs !== null) {
+            const durasiSec = item.pmtMs / 1000;
+            const openSec = ((item.tepatSec + durasiSec) % 86400 + 86400) % 86400;
+            const openStr = keFormatJam(openSec, false, true);
+
+            pmtWindows.push({
+              relay: item.relay,
+              startT: item.t,
+              endT: item.t + durasiSec,
+              ms: item.pmtMs
+            });
+
+            // Tambahkan titik CB OPEN otomatis jika belum ada baris CB_OPEN manual untuk bay yang sama
+            const sudahAdaManual = daftarValid.some(d => d.jenis === "CB_OPEN" && d.relay.toLowerCase() === item.relay.toLowerCase());
+            if (!sudahAdaManual) {
+              eventsGrafik.push({
+                relay: `PMT ${item.relay}`,
+                indikasi: "CB OPENED",
+                jenis: "CB_OPEN",
+                waktuStr: openStr,
+                t: item.t + durasiSec,
+                catatan: `PMT ${item.relay} Terbuka (${item.pmtMs} ms setelah Trip)`
+              });
+            }
+          }
         }
       });
 
-      return daftarValid.filter(item => item.jenis !== "NIHIL");
+      return { events: eventsGrafik, pmtWindows };
     }
 
-    // Dipanggil HANYA saat tombol "Create Gambar Visual" diklik
     function buatGambarVisual() {
-      const eventsUntukGrafik = hitungTabelSaja();
+      const hasil = hitungTabelSaja();
 
-      if (eventsUntukGrafik.length === 0) {
+      if (hasil.events.length === 0) {
         alert("Isi minimal 1 baris data lengkap (Waktu Event, Jam Foto Relay, dan Jam Foto Aktual) sebelum membuat gambar visual.");
         return;
       }
@@ -304,34 +377,53 @@
       const chartCard = document.getElementById("chartCard");
       chartCard.style.display = "block";
 
-      gambarTimeline(eventsUntukGrafik);
+      gambarTimeline(hasil.events, hasil.pmtWindows);
       chartCard.scrollIntoView({ behavior: "smooth" });
     }
 
-    function gambarTimeline(events) {
+    // Pemecah baris teks otomatis agar tidak pernah terpotong "..."
+    function bungkusTeks(teks, maxKarakter = 36) {
+      if (!teks) return [];
+      const kata = teks.split(" ");
+      let baris = [];
+      let saatIni = "";
+      kata.forEach(k => {
+        if ((saatIni + " " + k).trim().length <= maxKarakter) {
+          saatIni = (saatIni + " " + k).trim();
+        } else {
+          if (saatIni) baris.push(saatIni);
+          saatIni = k;
+        }
+      });
+      if (saatIni) baris.push(saatIni);
+      return baris;
+    }
+
+    function gambarTimeline(events, pmtWindows) {
       const svg = document.getElementById("timelineSvg");
       const judul = document.getElementById("judulGrafik").value || "Rekonstruksi Kronologi Urutan Kerja Proteksi";
-      const jendelaMs = parseFloat(document.getElementById("jendelaPMT").value) || 0;
 
-      const W = 1100;
-      const H = 450;
-      const marginL = 90;
-      const marginR = 90;
-      const axisY = 230;
+      const W = 1160;
+      const H = 560;
+      const marginL = 110;
+      const marginR = 110;
+      const axisY = 280;
 
-      // Gabungkan event yang waktunya sama persis & kategorinya sama (misal Pickup Bersamaan)
+      // Gabungkan event yang waktu & jenisnya sama (misal semua bay yang PICKUP bersamaan)
       let grouped = [];
       events.forEach(ev => {
         const existing = grouped.find(g => Math.abs(g.t - ev.t) < 0.0005 && g.jenis === ev.jenis);
         if (existing) {
           existing.items.push(ev);
-          if (ev.catatan && !existing.catatan) existing.catatan = ev.catatan;
+          if (ev.catatan && !existing.catatanList.includes(ev.catatan)) {
+            existing.catatanList.push(ev.catatan);
+          }
         } else {
           grouped.push({
             t: ev.t,
             jenis: ev.jenis,
             waktuStr: ev.waktuStr,
-            catatan: ev.catatan,
+            catatanList: ev.catatan ? [ev.catatan] : [],
             items: [ev]
           });
         }
@@ -339,54 +431,52 @@
 
       grouped.sort((a, b) => a.t - b.t);
 
-      // Skala sumbu X dinamis mengikuti rentang waktu trip user
-      let minT = 0;
-      let maxT = Math.max(...grouped.map(g => g.t), 0.2);
-      maxT = Math.ceil((maxT + 0.1) * 2) / 2;
-      if (maxT < 0.5) maxT = 0.5;
+      // Rentang sumbu X dinamis (mendukung t negatif maupun t positif)
+      let rawMinT = Math.min(0, ...grouped.map(g => g.t));
+      let rawMaxT = Math.max(0.2, ...grouped.map(g => g.t), ...pmtWindows.map(w => w.endT));
+
+      let minT = rawMinT < 0 ? Math.floor(rawMinT * 2) / 2 : 0;
+      let maxT = Math.ceil((rawMaxT + 0.05) * 2) / 2;
+      if (maxT - minT < 0.5) maxT = minT + 0.5;
 
       const plotW = W - marginL - marginR;
       const toX = (t) => marginL + ((t - minT) / (maxT - minT)) * plotW;
 
       let html = `
         <rect width="${W}" height="${H}" fill="#ffffff"/>
-        <text x="${W / 2}" y="32" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">${escapeXml(judul)}</text>
+        <text x="${W / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">${escapeXml(judul)}</text>
       `;
 
       // Grid vertikal & angka sumbu waktu
-      const step = maxT <= 1 ? 0.2 : (maxT <= 3 ? 0.5 : Math.ceil(maxT / 6));
-      for (let t = 0; t <= maxT + 0.0001; t += step) {
+      const span = maxT - minT;
+      const step = span <= 1 ? 0.2 : (span <= 3 ? 0.5 : Math.ceil(span / 8));
+      for (let t = minT; t <= maxT + 0.0001; t += step) {
         const x = toX(t);
+        const isZero = Math.abs(t) < 0.0001;
         html += `
-          <line x1="${x}" y1="55" x2="${x}" y2="395" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>
-          <line x1="${x}" y1="395" x2="${x}" y2="402" stroke="#94a3b8" stroke-width="1.5"/>
-          <text x="${x}" y="418" text-anchor="middle" font-size="13" fill="#475569">${t.toFixed(1)}</text>
+          <line x1="${x}" y1="52" x2="${x}" y2="495" stroke="${isZero ? '#94a3b8' : '#e2e8f0'}" stroke-dasharray="${isZero ? '4,2' : '3,3'}" stroke-width="1"/>
+          <line x1="${x}" y1="495" x2="${x}" y2="502" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="${x}" y="518" text-anchor="middle" font-size="12.5" font-weight="${isZero ? '700' : '400'}" fill="#475569">${t.toFixed(1)}</text>
         `;
       }
 
       html += `
-        <line x1="${marginL - 30}" y1="395" x2="${W - marginR + 30}" y2="395" stroke="#cbd5e1" stroke-width="1.5"/>
-        <text x="${W / 2}" y="440" text-anchor="middle" font-size="12.5" fill="#475569">Waktu Relatif Sejak Awal Gangguan / Pickup (Detik)</text>
+        <line x1="${marginL - 30}" y1="495" x2="${W - marginR + 30}" y2="495" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="${W / 2}" y="542" text-anchor="middle" font-size="12.5" fill="#475569">Waktu Relatif Sejak Acuan Gangguan / Pickup (Detik)</text>
       `;
 
-      // Blok Arsiran "Jendela Buka PMT" (dari perintah Trip pertama hingga CB Open atau +jendelaMs)
-      const firstTrip = grouped.find(g => g.jenis === "TRIP_UTAMA" || g.jenis === "TRIP_LAIN");
-      const cbOpen = grouped.find(g => g.jenis === "CB_OPEN");
-      if (firstTrip && (cbOpen || jendelaMs > 0)) {
-        const startT = firstTrip.t;
-        const endT = cbOpen ? cbOpen.t : (firstTrip.t + jendelaMs / 1000);
-        if (endT > startT) {
-          const x1 = toX(startT);
-          const x2 = Math.max(toX(endT), x1 + 14);
-          const midX = (x1 + x2) / 2;
-          const durasiLabel = Math.round((endT - startT) * 1000);
-          html += `
-            <rect x="${x1 - 4}" y="${axisY - 52}" width="${(x2 - x1) + 8}" height="104" fill="#fee2e2" opacity="0.65" rx="3"/>
-            <text x="${midX}" y="${axisY - 68}" text-anchor="middle" font-size="11" font-weight="600" fill="#b91c1c">Jendela Buka PMT</text>
-            <text x="${midX}" y="${axisY - 55}" text-anchor="middle" font-size="11" font-weight="600" fill="#b91c1c">(${durasiLabel} ms)</text>
-          `;
-        }
-      }
+      // Gambar Jendela Buka PMT untuk SEMUA bay yang memiliki Jendela PMT
+      pmtWindows.forEach((win, wIdx) => {
+        const x1 = toX(win.startT);
+        const x2 = Math.max(toX(win.endT), x1 + 14);
+        const midX = (x1 + x2) / 2;
+        const labelOffsetY = (wIdx % 2 === 0) ? -68 : 74;
+        html += `
+          <rect x="${x1 - 3}" y="${axisY - 50}" width="${(x2 - x1) + 6}" height="100" fill="#fee2e2" opacity="0.6" stroke="#fca5a5" stroke-width="1" rx="3"/>
+          <text x="${midX}" y="${axisY + labelOffsetY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">Jendela PMT ${escapeXml(win.relay)}</text>
+          <text x="${midX}" y="${axisY + labelOffsetY + 13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">(${win.ms} ms)</text>
+        `;
+      });
 
       // Garis Timeline Utama
       html += `<line x1="${marginL - 30}" y1="${axisY}" x2="${W - marginR + 30}" y2="${axisY}" stroke="#94a3b8" stroke-width="3"/>`;
@@ -405,110 +495,9 @@
         const cx = toX(g.t);
         const st = styles[g.jenis] || styles.PICKUP;
         const isTop = (idx % 2 === 0);
-        const boxW = 245;
-        const boxH = 64;
 
-        let boxX = cx - boxW / 2;
-        if (isTop) {
-          if (boxX < lastTopRightX + 15) boxX = lastTopRightX + 15;
-          if (boxX + boxW > W - 15) boxX = W - 15 - boxW;
-          lastTopRightX = boxX + boxW;
-        } else {
-          if (boxX < lastBotRightX + 15) boxX = lastBotRightX + 15;
-          if (boxX + boxW > W - 15) boxX = W - 15 - boxW;
-          lastBotRightX = boxX + boxW;
-        }
+        const tStr = (g.t >= 0 ? "" : "") + g.t.toFixed(3).replace('.', ',');
+        const barisJudul = `t = ${tStr} s (${g.waktuStr.replace('.', ',')} WIB)`;
 
-        const boxY = isTop ? 72 : 318;
-        const lineEndY = isTop ? (boxY + boxH) : boxY;
-        const lineStartY = isTop ? (axisY - 7) : (axisY + 7);
-        const boxCenterX = boxX + boxW / 2;
-
-        const tStr = g.t.toFixed(3).replace('.', ',');
-        const baris1 = `t = ${tStr} s (${g.waktuStr.replace('.', ',')} WIB)`;
-        
-        let baris2 = "";
-        if (g.items.length > 1) {
-          baris2 = "Pickup/Event Bersamaan: " + g.items.map(i => i.relay).join(" & ");
-        } else {
-          baris2 = `${g.items[0].relay} — ${g.items[0].indikasi}`;
-        }
-        if (baris2.length > 38) baris2 = baris2.substring(0, 36) + "...";
-
-        let baris3 = g.catatan || "";
-        if (baris3.length > 40) baris3 = baris3.substring(0, 38) + "...";
-
-        html += `
-          <line x1="${cx}" y1="${lineStartY}" x2="${boxCenterX}" y2="${lineEndY}" stroke="${st.border}" stroke-width="1.8" stroke-dasharray="5,4"/>
-          <rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="5" fill="${st.bg}" stroke="${st.border}" stroke-width="1.5"/>
-          <text x="${boxCenterX}" y="${boxY + 20}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${st.color}">${escapeXml(baris1)}</text>
-          <text x="${boxCenterX}" y="${boxY + 37}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">${escapeXml(baris2)}</text>
-          <text x="${boxCenterX}" y="${boxY + 53}" text-anchor="middle" font-size="11" fill="${st.color}">${escapeXml(baris3)}</text>
-        `;
-      });
-
-      grouped.forEach(g => {
-        const cx = toX(g.t);
-        const st = styles[g.jenis] || styles.PICKUP;
-        html += `<circle cx="${cx}" cy="${axisY}" r="6" fill="${st.color}" stroke="#ffffff" stroke-width="1.5"/>`;
-      });
-
-      svg.innerHTML = html;
-    }
-
-    function escapeXml(unsafe) {
-      return (unsafe || "").replace(/[<>&'"]/g, c => ({
-        '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
-      }[c]));
-    }
-
-    function exportCSV() {
-      const rows = document.querySelectorAll("#tabelAnalisa tr");
-      let csv = [];
-      rows.forEach(row => {
-        const cols = row.querySelectorAll("th, td");
-        let rowData = [];
-        for (let i = 0; i < cols.length - 1; i++) {
-          const inp = cols[i].querySelector("input, select");
-          const val = inp ? inp.value : cols[i].innerText;
-          rowData.push(`"${val}"`);
-        }
-        csv.push(rowData.join(","));
-      });
-      const blob = new Blob([csv.join("\n")], { type: "text/csv" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "Analisa_Kronologi_Waktu_Gangguan.csv";
-      a.click();
-    }
-
-    function exportPNG() {
-      const svg = document.getElementById("timelineSvg");
-      const serializer = new XMLSerializer();
-      const svgStr = serializer.serializeToString(svg);
-      const canvas = document.createElement("canvas");
-      canvas.width = 2200;
-      canvas.height = 900;
-      const ctx = canvas.getContext("2d");
-      const img = new Image();
-      const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
-
-      img.onload = function () {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        const a = document.createElement("a");
-        a.download = "Timeline_Kronologi_Proteksi.png";
-        a.href = canvas.toDataURL("image/png");
-        a.click();
-      };
-      img.src = url;
-    }
-
-    // Mulai dengan 4 baris kosong siap isi
-    resetTabel();
-  </script>
-</body>
-</html>
+        // Susun semua bay yang terlibat secara lengkap (tanpa dipotong)
+        let daftarBayStr
