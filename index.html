@@ -1,3 +1,15 @@
+Berikut kode **`index.html`** yang sudah dibersihkan dari fitur upload foto/EXIF, mengembalikan **Legend 6 poin** seperti versi awal, serta tetap mempertahankan seluruh fitur peningkatan nomor 1, 3, 4, 5, dan 6:
+
+* **Legend 6 Poin Lengkap:** Penjelasan Acuan ($t=0$), Relay/Bay & Indikasi, Waktu Event, Jam Foto Relay & Aktual, Jendela PMT (ms), serta Catatan Grafik & Geser Kotak beserta kode warna grafik.
+* **Fitur Aktif:** Auto-Save (`localStorage`), Simpan & Muat Kasus (`.json`), Copy Tabel Siap Paste ke Word/Excel, Input Waktu Cepat tanpa titik dua (`030121` $\rightarrow$ `03:01:21` / `190015650` $\rightarrow$ `19:00:15.650`), Ukur Selisih Koordinasi ($\Delta t$), Sub-Judul Lokasi GI/Tanggal/Unit, Zoom In/Out, dan Kotak Keterangan yang bisa digeser bebas.
+
+---
+
+### Kode Lengkap `index.html` (Tinggal Replace di GitHub)
+
+Buka `index.html` di GitHub Anda $\rightarrow$ klik ikon **pensil (Edit)** $\rightarrow$ hapus semua isi lama $\rightarrow$ tempel kode di bawah ini $\rightarrow$ klik **Commit changes**:
+
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -11,11 +23,13 @@
     p.sub { margin: 0; color: #475569; font-size: 13px; }
     .save-badge { font-size: 11.5px; color: #15803d; background: #dcfce7; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-block; margin-left: 8px; }
 
-    /* Legend */
+    /* Legend / Panduan Pengisian */
     .legend-card { background: #ffffff; border-left: 4px solid #0284c7; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-    .legend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 18px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #334155; }
+    .legend-head { display: flex; justify-content: space-between; align-items: center; }
+    .legend-head strong { color: #0f3d5e; font-size: 14px; }
+    .legend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 12.5px; color: #334155; }
     .legend-item b { color: #0f3d5e; }
-    .legend-colors { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 12px; }
+    .legend-colors { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 12px; }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
 
     /* Toolbar */
@@ -32,7 +46,7 @@
     .btn-zoom { background: #0f3d5e; color: #fff; padding: 5px 10px; font-size: 12px; }
     .btn-zoom-reset { background: #e2e8f0; color: #1e293b; padding: 5px 9px; font-size: 12px; }
     .btn-toggle { background: #f1f5f9; color: #0f3d5e; border: 1px solid #cbd5e1; padding: 5px 10px; font-size: 12px; }
-    .btn-del { background: #ef4444; color: #fff; padding: 4px 7px; font-size: 11.5px; }
+    .btn-del { background: #ef4444; color: #fff; padding: 4px 8px; font-size: 11.5px; }
 
     .meta-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: #fff; padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); font-size: 12.5px; }
     .ctrl { display: flex; align-items: center; gap: 5px; }
@@ -40,29 +54,19 @@
 
     /* Tabel */
     .table-wrap { overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.07); margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 4px; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 5px; text-align: center; }
     th { background: #0f3d5e; color: #fff; white-space: nowrap; }
-    td input[type="text"], td input[type="number"], td select { padding: 4px 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; }
-    .inp-text { width: 98px; }
-    .inp-ket { width: 135px; }
-    .inp-time { width: 96px; font-family: Consolas, monospace; text-align: center; }
-    .inp-ms { width: 56px; font-family: Consolas, monospace; text-align: center; }
+    td input[type="text"], td input[type="number"], td select { padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; }
+    .inp-text { width: 105px; }
+    .inp-ket { width: 145px; }
+    .inp-time { width: 102px; font-family: Consolas, monospace; text-align: center; }
+    .inp-ms { width: 62px; font-family: Consolas, monospace; text-align: center; }
     .col-hi { background: #fffbeb; font-weight: bold; color: #b45309; font-family: Consolas, monospace; }
     .mono { font-family: Consolas, monospace; }
     .b-ok { color: #15803d; font-weight: bold; }
     .b-diff { color: #b91c1c; font-weight: bold; }
     .b-ref { color: #0369a1; font-weight: bold; }
-
-    /* Foto EXIF */
-    .foto-cell { display: flex; align-items: center; justify-content: center; gap: 4px; }
-    .btn-foto { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 3px 6px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; }
-    .thumb-img { width: 26px; height: 26px; object-fit: cover; border-radius: 3px; border: 1px solid #94a3b8; cursor: pointer; display: none; }
-
-    /* Modal Pratinjau Foto */
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 999; justify-content: center; align-items: center; padding: 20px; }
-    .modal-box { background: #fff; padding: 14px; border-radius: 8px; max-width: 90vw; max-height: 90vh; text-align: center; }
-    .modal-box img { max-width: 100%; max-height: 75vh; border-radius: 4px; display: block; margin: 0 auto 10px; }
 
     /* Area Grafik */
     .placeholder { background: #fff; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 26px; text-align: center; color: #64748b; font-size: 13.5px; }
@@ -83,26 +87,30 @@
   <div class="header-row">
     <div>
       <h2>Analisa Ketepatan Waktu & Rekonstruksi Kronologi Proteksi <span class="save-badge" id="saveStatus">Auto-Save Aktif</span></h2>
-      <p class="sub">Koreksi jam relay (EXIF foto / manual), kalkulasi sinkronisasi, dan pemetaan urutan kerja proteksi.</p>
+      <p class="sub">Alat bantu koreksi selisih jam relay & pemetaan urutan kerja proteksi (Pickup, Trip, dan PMT Open).</p>
     </div>
     <button type="button" class="btn-toggle" id="btnToggleLegend">Sembunyikan Panduan / Legend</button>
   </div>
 
-  <!-- Legend -->
+  <!-- Legend & Panduan Pengisian untuk Engineer -->
   <div class="legend-card" id="legendCard">
-    <strong style="color:#0f3d5e; font-size:13.5px;">Panduan Pengisian Data & Fitur Cepat (Untuk Engineer)</strong>
+    <div class="legend-head">
+      <strong>Panduan Pengisian Data & Keterangan Kolom (Untuk Engineer)</strong>
+    </div>
     <div class="legend-grid" id="legendBody">
-      <div class="legend-item"><b>1. Input Waktu Cepat:</b> Cukup ketik angka tanpa titik dua, misal <code>030121</code> &rarr; otomatis jadi <code>03:01:21</code>, atau <code>190015650</code> &rarr; <code>19:00:15.650</code>.</div>
-      <div class="legend-item"><b>2. Auto-Baca Foto (EXIF):</b> Klik tombol <b>Foto</b> untuk memilih foto layar relay dari HP; <i>Jam Foto Aktual</i> otomatis terisi dari waktu pemotretan file JPG.</div>
-      <div class="legend-item"><b>3. Acuan (t = 0) & Jendela PMT:</b> Radio <b>Acuan</b> otomatis ke waktu mayoritas. Isi <b>Jendela PMT (ms)</b> (misal <code>80</code>) pada bay trip untuk blok buka PMT.</div>
-      <div class="legend-item"><b>4. Grading Margin & Geser Kotak:</b> Setelah klik <b>Create Gambar Visual</b>, pilih 2 event untuk ukur selisih koordinasi (&Delta;t) dan geser kotak agar rapi sebelum download PNG.</div>
+      <div class="legend-item"><b>1. Acuan (t = 0):</b> Otomatis memilih waktu gangguan utama (mayoritas). Klik tombol bulat jika ingin memindahkan acuan 0 detik ke bay tertentu.</div>
+      <div class="legend-item"><b>2. Relay / Bay & Indikasi:</b> Isi nama bay/relay (misal: <i>Incoming, Suhada, MPU</i>) dan indikasi kerja (<i>GFR PICKUP, 51G TRIP, CB OPEN</i>).</div>
+      <div class="legend-item"><b>3. Waktu Event:</b> Jam saat kejadian/pickup/trip tercatat di log relay. Mendukung format detik (<code>03:01:21</code>), milidetik (<code>19:00:15.650</code>), atau ketik cepat tanpa titik dua (<code>030121</code> / <code>190015650</code>).</div>
+      <div class="legend-item"><b>4. Jam Foto Relay & Aktual:</b> Jam yang tampil di layar relay saat difoto vs jam aktual HP/referensi saat memotret untuk menghitung koreksi jam.</div>
+      <div class="legend-item"><b>5. Jendela PMT (ms):</b> Isi durasi buka mekanik PMT pada bay yang trip (misal <code>80</code> atau <code>150</code> ms). Otomatis menggambar zona buka PMT & waktu <i>CB Open</i>.</div>
+      <div class="legend-item"><b>6. Catatan Grafik, Zoom & Geser Kotak:</b> Isi catatan tambahan jika perlu. Setelah klik <b>Create Gambar Visual</b>, gunakan <b>Zoom (+)/(-)</b> dan <b>geser kotak keterangan</b> agar rapi sebelum download PNG.</div>
     </div>
     <div class="legend-colors" id="legendFooter">
-      <span><i class="dot" style="background:#2563eb;"></i><b>Biru:</b> Pickup / Start</span>
-      <span><i class="dot" style="background:#16a34a;"></i><b>Hijau:</b> Trip Utama</span>
-      <span><i class="dot" style="background:#dc2626;"></i><b>Merah:</b> Trip Susulan / Bay Lain</span>
-      <span><i class="dot" style="background:#334155;"></i><b>Abu Gelap:</b> CB / PMT Open</span>
-      <span><i class="dot" style="background:#fca5a5; border-radius:2px;"></i><b>Arsiran Merah:</b> Jendela Buka PMT (ms)</span>
+      <span><i class="dot" style="background:#2563eb;"></i><b>Biru (Pickup):</b> Momen awal gangguan / start proteksi</span>
+      <span><i class="dot" style="background:#16a34a;"></i><b>Hijau (Trip Utama):</b> Perintah trip bay/penyulang utama</span>
+      <span><i class="dot" style="background:#dc2626;"></i><b>Merah (Trip Susulan):</b> Trip bay lain / incoming / selisih koordinasi</span>
+      <span><i class="dot" style="background:#334155;"></i><b>Abu Gelap (CB Open):</b> PMT benar-benar terbuka penuh</span>
+      <span><i class="dot" style="background:#fca5a5; border-radius:2px;"></i><b>Arsiran Merah Muda:</b> Jendela waktu buka mekanik PMT (ms)</span>
     </div>
   </div>
 
@@ -137,7 +145,6 @@
           <th>INDIKASI</th>
           <th>KATEGORI PLOT</th>
           <th>WAKTU EVENT</th>
-          <th>FOTO RELAY<br>(EXIF AUTO)</th>
           <th>JAM FOTO RELAY</th>
           <th>JAM FOTO AKTUAL</th>
           <th>JENDELA<br>PMT (ms)</th>
@@ -188,20 +195,10 @@
     </div>
   </div>
 
-  <!-- Modal Pratinjau Foto -->
-  <div class="modal-bg" id="fotoModal">
-    <div class="modal-box">
-      <img id="modalImg" src="" alt="Foto Relay">
-      <div id="modalCaption" style="font-size:13px; font-weight:600; margin-bottom:8px; color:#0f3d5e;"></div>
-      <button type="button" class="btn-clear" onclick="document.getElementById('fotoModal').style.display='none'">Tutup Pratinjau</button>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = "pln_proteksi_timeline_v2";
+    const STORAGE_KEY = "pln_proteksi_timeline_v3";
     let manualAcuanIndex = null;
     let zoomLevel = 1.0;
-    let lastGroupedEvents = [];
 
     // Toggle Legend
     document.getElementById("btnToggleLegend").addEventListener("click", function() {
@@ -225,57 +222,6 @@
         return `${digits.slice(0,2)}:${digits.slice(2,4)}:00`;
       }
       return clean;
-    }
-
-    // Pure-JS Offline JPEG EXIF DateTimeOriginal Parser
-    function bacaExifTanggal(arrayBuffer) {
-      const view = new DataView(arrayBuffer);
-      if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return null;
-      let offset = 2;
-      while (offset < view.byteLength - 4) {
-        const marker = view.getUint16(offset, false);
-        offset += 2;
-        if (marker === 0xFFE1) { // APP1 EXIF
-          const len = view.getUint16(offset, false);
-          if (view.getUint32(offset + 2, false) === 0x45786966) { // "Exif"
-            const tiffStart = offset + 8;
-            const little = view.getUint16(tiffStart, false) === 0x4949;
-            const ifd0Offset = view.getUint32(tiffStart + 4, little);
-            const readAscii = (pos, count) => {
-              let s = "";
-              for (let i = 0; i < count - 1; i++) s += String.fromCharCode(view.getUint8(pos + i));
-              return s;
-            };
-            const scanIfd = (ifdPos) => {
-              if (ifdPos + 2 > view.byteLength) return null;
-              const entries = view.getUint16(ifdPos, little);
-              let subIfd = null, fallbackDate = null;
-              for (let i = 0; i < entries; i++) {
-                const ent = ifdPos + 2 + i * 12;
-                if (ent + 12 > view.byteLength) break;
-                const tag = view.getUint16(ent, little);
-                const count = view.getUint32(ent + 4, little);
-                const valOff = view.getUint32(ent + 8, little);
-                if (tag === 0x8769) subIfd = tiffStart + valOff; // ExifOffset
-                if (tag === 0x9003 || tag === 0x9004) return readAscii(tiffStart + valOff, count); // DateTimeOriginal / Digitized
-                if (tag === 0x0132) fallbackDate = readAscii(tiffStart + valOff, count); // DateTime
-              }
-              if (subIfd) {
-                const res = scanIfd(subIfd);
-                if (res) return res;
-              }
-              return fallbackDate;
-            };
-            return scanIfd(tiffStart + ifd0Offset);
-          }
-          offset += len;
-        } else if ((marker & 0xFF00) !== 0xFF00) {
-          break;
-        } else {
-          offset += view.getUint16(offset, false);
-        }
-      }
-      return null;
     }
 
     function keDetik(str) {
@@ -315,14 +261,6 @@
           </select>
         </td>
         <td><input type="text" class="inp-time f-ev" placeholder="00:00:00.000" value="${esc(data?.event || '')}"></td>
-        <td>
-          <div class="foto-cell">
-            <label class="btn-foto" title="Pilih foto JPG dari HP untuk baca jam aktual otomatis">
-              Foto <input type="file" accept="image/*" class="f-foto" style="display:none;">
-            </label>
-            <img class="thumb-img" title="Klik untuk perbesar foto">
-          </div>
-        </td>
         <td><input type="text" class="inp-time f-rel" placeholder="00:00:00" value="${esc(data?.relayJam || '')}"></td>
         <td><input type="text" class="inp-time f-akt" placeholder="00:00:00" value="${esc(data?.aktualJam || '')}"></td>
         <td><input type="number" class="inp-ms f-pmt" placeholder="ms" min="0" value="${esc(data?.pmtMs || '')}"></td>
@@ -341,7 +279,7 @@
         hitungTabel();
       });
 
-      // Deteksi Kategori dari Indikasi
+      // Deteksi Kategori Otomatis dari Indikasi
       tr.querySelector(".f-ind").addEventListener("input", (e) => {
         const v = e.target.value.toUpperCase();
         const sel = tr.querySelector(".f-jenis");
@@ -358,43 +296,6 @@
           inp.value = autoFormatWaktuInput(inp.value);
           hitungTabel();
         });
-      });
-
-      // Upload Foto EXIF Auto-Read
-      const fileInp = tr.querySelector(".f-foto");
-      const thumb = tr.querySelector(".thumb-img");
-      fileInp.addEventListener("change", (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-          const exifStr = bacaExifTanggal(ev.target.result);
-          if (exifStr) {
-            // Format EXIF standar: "YYYY:MM:DD HH:MM:SS"
-            const parts = exifStr.trim().split(" ");
-            if (parts[1]) {
-              tr.querySelector(".f-akt").value = parts[1];
-              hitungTabel();
-            }
-          } else if (file.lastModified) {
-            const d = new Date(file.lastModified);
-            const hh = String(d.getHours()).padStart(2, '0');
-            const mm = String(d.getMinutes()).padStart(2, '0');
-            const ss = String(d.getSeconds()).padStart(2, '0');
-            tr.querySelector(".f-akt").value = `${hh}:${mm}:${ss}`;
-            hitungTabel();
-          }
-        };
-        reader.readAsArrayBuffer(file);
-
-        const imgUrl = URL.createObjectURL(file);
-        thumb.src = imgUrl;
-        thumb.style.display = "inline-block";
-        thumb.onclick = () => {
-          document.getElementById("modalImg").src = imgUrl;
-          document.getElementById("modalCaption").textContent = `${tr.querySelector(".f-relay").value || 'Relay'} — File: ${file.name}`;
-          document.getElementById("fotoModal").style.display = "flex";
-        };
       });
 
       tr.querySelectorAll("input[type='text'], input[type='number'], select").forEach(el => {
@@ -432,8 +333,7 @@
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        const badge = document.getElementById("saveStatus");
-        badge.textContent = "Tersimpan Otomatis";
+        document.getElementById("saveStatus").textContent = "Tersimpan Otomatis";
       } catch (e) {}
     }
 
@@ -614,7 +514,6 @@
         }
       });
       grouped.sort((a, b) => a.t - b.t || a.jenis.localeCompare(b.jenis));
-      lastGroupedEvents = grouped;
       if (!preserveDropdown) perbaruiDropdownGrading(grouped);
 
       let minT = Math.min(0, ...grouped.map(g => g.t));
@@ -648,7 +547,7 @@
         html += `<rect x="${x1-2}" y="${axisY-48}" width="${(x2-x1)+4}" height="96" fill="#fee2e2" opacity="0.6" stroke="#fca5a5" rx="3"/><text x="${mid}" y="${axisY+offY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">Jendela PMT ${esc(w.relay)}</text><text x="${mid}" y="${axisY+offY+13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">(${w.ms} ms)</text>`;
       });
 
-      // Panah Ukur Selisih Koordinasi (Grading Margin) jika dipilih
+      // Panah Ukur Selisih Koordinasi (Grading Margin)
       const idxFrom = document.getElementById("selGradFrom").value;
       const idxTo = document.getElementById("selGradTo").value;
       const gradInfo = document.getElementById("gradingInfo");
@@ -865,7 +764,7 @@
       a.click();
     });
 
-    // Simpan & Muat Kasus JSON (untuk dikirim lewat WhatsApp ke rekan tim)
+    // Simpan & Muat Kasus JSON
     document.getElementById("btnExportJson").addEventListener("click", () => {
       simpanKeLocalStorage();
       const raw = localStorage.getItem(STORAGE_KEY) || "{}";
@@ -917,7 +816,7 @@
       img.src = url;
     });
 
-    // Inisialisasi: Muat dari Auto-Save jika ada, atau buat 4 baris kosong
+    // Inisialisasi
     (function init() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -928,3 +827,5 @@
   </script>
 </body>
 </html>
+
+```
