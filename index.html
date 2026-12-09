@@ -6,19 +6,34 @@
   <title>Analisa Sinkronisasi & Kronologi Waktu Gangguan</title>
   <style>
     body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 16px; background: #f4f6f9; color: #1e293b; }
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
     h2 { margin: 0 0 4px; color: #0f3d5e; font-size: 20px; }
-    p.sub { margin: 0 0 12px; color: #475569; font-size: 13px; }
+    p.sub { margin: 0; color: #475569; font-size: 13px; }
+    
+    /* Legend / Panduan Pengisian */
+    .legend-card { background: #ffffff; border-left: 4px solid #0284c7; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .legend-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .legend-head strong { color: #0f3d5e; font-size: 14px; }
+    .legend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 12.5px; color: #334155; }
+    .legend-item b { color: #0f3d5e; }
+    .legend-colors { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 12px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+
+    /* Toolbar */
     .toolbar { margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #fff; padding: 10px 12px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-    button { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    button { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: opacity 0.2s; }
     button:hover { opacity: 0.9; }
     .btn-add { background: #0284c7; color: #fff; }
-    .btn-create { background: #ea580c; color: #fff; }
+    .btn-create { background: #ea580c; color: #fff; box-shadow: 0 2px 4px rgba(234,88,12,0.25); }
     .btn-csv { background: #16a34a; color: #fff; }
     .btn-png { background: #7c3aed; color: #fff; }
     .btn-clear { background: #e2e8f0; color: #334155; }
+    .btn-toggle { background: #f1f5f9; color: #0f3d5e; border: 1px solid #cbd5e1; padding: 5px 10px; font-size: 12px; }
     .btn-del { background: #ef4444; color: #fff; padding: 4px 8px; font-size: 12px; }
     .ctrl { display: flex; align-items: center; gap: 5px; font-size: 12.5px; }
     .ctrl input { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12.5px; }
+
+    /* Tabel */
     .table-wrap { overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.07); margin-bottom: 18px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { border: 1px solid #cbd5e1; padding: 6px 5px; text-align: center; }
@@ -26,31 +41,63 @@
     td input[type="text"], td input[type="number"], td select { padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; }
     .inp-text { width: 105px; }
     .inp-ket { width: 145px; }
-    .inp-time { width: 100px; font-family: Consolas, monospace; text-align: center; }
-    .inp-ms { width: 60px; font-family: Consolas, monospace; text-align: center; }
+    .inp-time { width: 102px; font-family: Consolas, monospace; text-align: center; }
+    .inp-ms { width: 62px; font-family: Consolas, monospace; text-align: center; }
     .col-hi { background: #fffbeb; font-weight: bold; color: #b45309; font-family: Consolas, monospace; }
     .mono { font-family: Consolas, monospace; }
     .b-ok { color: #15803d; font-weight: bold; }
     .b-diff { color: #b91c1c; font-weight: bold; }
     .b-ref { color: #0369a1; font-weight: bold; }
+
+    /* Area Grafik */
     .placeholder { background: #fff; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 28px; text-align: center; color: #64748b; font-size: 13.5px; }
     .chart-card { display: none; background: #fff; border-radius: 8px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow-x: auto; }
     .chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
-    #timelineSvg { width: 100%; min-width: 1000px; height: auto; display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .drag-hint { background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; }
+    #timelineSvg { width: 100%; min-width: 1020px; height: auto; display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; user-select: none; touch-action: none; }
+    .draggable-box { cursor: grab; }
+    .draggable-box:active { cursor: grabbing; }
   </style>
 </head>
 <body>
 
-  <h2>Analisa Ketepatan Waktu & Rekonstruksi Kronologi Proteksi</h2>
-  <p class="sub">Format jam mendukung <b>HH:MM:SS</b> maupun <b>HH:MM:SS.mmm</b>. Isi kolom <b>Jendela PMT (ms)</b> pada bay yang trip jika ingin menampilkan durasi buka PMT bay tersebut.</p>
+  <div class="header-row">
+    <div>
+      <h2>Analisa Ketepatan Waktu & Rekonstruksi Kronologi Proteksi</h2>
+      <p class="sub">Alat bantu koreksi selisih jam relay & pemetaan urutan kerja proteksi (Pickup, Trip, dan PMT Open).</p>
+    </div>
+    <button type="button" class="btn-toggle" id="btnToggleLegend">Sembunyikan Panduan / Legend</button>
+  </div>
+
+  <!-- Legend & Panduan Pengisian untuk Engineer -->
+  <div class="legend-card" id="legendCard">
+    <div class="legend-head">
+      <strong>Panduan Pengisian Data & Keterangan Kolom (Untuk Engineer)</strong>
+    </div>
+    <div class="legend-grid" id="legendBody">
+      <div class="legend-item"><b>1. Acuan (t = 0):</b> Otomatis memilih waktu gangguan utama (mayoritas). Klik tombol bulat jika ingin memindahkan acuan 0 detik ke bay tertentu.</div>
+      <div class="legend-item"><b>2. Relay / Bay & Indikasi:</b> Isi nama bay/relay (misal: <i>Incoming, Suhada, MPU</i>) dan indikasi kerja (<i>GFR PICKUP, 51G TRIP, CB OPEN</i>).</div>
+      <div class="legend-item"><b>3. Waktu Event:</b> Jam saat kejadian/pickup/trip tercatat di log relay. Mendukung format detik (<code>03:01:21</code>) maupun milidetik (<code>19:00:15.650</code>).</div>
+      <div class="legend-item"><b>4. Jam Foto Relay & Aktual:</b> Jam yang tampil di layar relay saat difoto vs jam aktual HP/referensi saat memotret untuk menghitung koreksi jam.</div>
+      <div class="legend-item"><b>5. Jendela PMT (ms):</b> Isi durasi buka mekanik PMT pada bay yang trip (misal <code>80</code> atau <code>150</code> ms). Otomatis menggambar zona buka PMT & waktu <i>CB Open</i>.</div>
+      <div class="legend-item"><b>6. Catatan Grafik & Geser Kotak:</b> Isi catatan tambahan jika perlu. Setelah klik <b>Create Gambar Visual</b>, kotak keterangan di grafik bisa <b>digeser bebas</b> agar rapi sebelum diunduh.</div>
+    </div>
+    <div class="legend-colors" id="legendFooter">
+      <span><i class="dot" style="background:#2563eb;"></i><b>Biru (Pickup):</b> Momen awal gangguan / start proteksi</span>
+      <span><i class="dot" style="background:#16a34a;"></i><b>Hijau (Trip Utama):</b> Perintah trip bay/penyulang utama</span>
+      <span><i class="dot" style="background:#dc2626;"></i><b>Merah (Trip Susulan):</b> Trip bay lain / incoming / selisih koordinasi</span>
+      <span><i class="dot" style="background:#334155;"></i><b>Abu Gelap (CB Open):</b> PMT benar-benar terbuka penuh</span>
+      <span><i class="dot" style="background:#fca5a5; border-radius:2px;"></i><b>Arsiran Merah Muda:</b> Jendela waktu buka mekanik PMT (ms)</span>
+    </div>
+  </div>
 
   <div class="toolbar">
     <button type="button" class="btn-add" id="btnTambah">+ Tambah Relay / Bay</button>
     <button type="button" class="btn-create" id="btnCreate">Create Gambar Visual</button>
     <button type="button" class="btn-csv" id="btnCsv">Download Excel (CSV)</button>
     <button type="button" class="btn-clear" id="btnReset">Kosongkan Tabel</button>
-    <div class="ctrl"><label>Judul:</label><input type="text" id="judulGrafik" value="Rekonstruksi Kronologi Urutan Kerja Proteksi" style="width:260px;"></div>
-    <div class="ctrl"><label>Toleransi (dtk):</label><input type="number" id="toleransi" value="2" min="0" step="0.1" style="width:52px;"></div>
+    <div class="ctrl"><label>Judul Grafik:</label><input type="text" id="judulGrafik" value="Rekonstruksi Kronologi Urutan Kerja Proteksi" style="width:260px;"></div>
+    <div class="ctrl"><label>Toleransi Sinkron (dtk):</label><input type="number" id="toleransi" value="2" min="0" step="0.1" style="width:52px;"></div>
   </div>
 
   <div class="table-wrap">
@@ -82,22 +129,27 @@
 
   <div id="chartCard" class="chart-card">
     <div class="chart-head">
-      <div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <strong style="color:#0f3d5e; font-size:15px;">Hasil Visualisasi Kronologi Proteksi</strong>
-        <div style="font-size:12px; color:#64748b; margin-top:2px;">
-          <span style="color:#2563eb;">● Pickup</span> &nbsp;|&nbsp;
-          <span style="color:#16a34a;">● Trip Utama</span> &nbsp;|&nbsp;
-          <span style="color:#dc2626;">● Trip Susulan</span> &nbsp;|&nbsp;
-          <span style="color:#334155;">● CB / PMT Open</span>
-        </div>
+        <span class="drag-hint">Tips: Klik & geser kotak keterangan pada grafik untuk mengatur tata letak sebelum download PNG</span>
       </div>
       <button type="button" class="btn-png" id="btnPng">Download Gambar (PNG)</button>
     </div>
-    <svg id="timelineSvg" viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="timelineSvg" viewBox="0 0 1160 580" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
 
   <script>
     let manualAcuanIndex = null;
+
+    // Toggle Legend
+    document.getElementById("btnToggleLegend").addEventListener("click", function() {
+      const body = document.getElementById("legendBody");
+      const foot = document.getElementById("legendFooter");
+      const hidden = body.style.display === "none";
+      body.style.display = hidden ? "grid" : "none";
+      foot.style.display = hidden ? "flex" : "none";
+      this.textContent = hidden ? "Sembunyikan Panduan / Legend" : "Tampilkan Panduan / Legend";
+    });
 
     function keDetik(str) {
       if (!str || !str.trim()) return null;
@@ -123,7 +175,7 @@
       const tbody = document.getElementById("tbody");
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><input type="radio" name="acuanRadio" class="rad-acuan"></td>
+        <td><input type="radio" name="acuanRadio" class="rad-acuan" title="Jadikan acuan t = 0"></td>
         <td><input type="text" class="inp-text" placeholder="Nama Bay"></td>
         <td><input type="text" class="inp-text inp-ind" placeholder="Indikasi"></td>
         <td>
@@ -293,7 +345,7 @@
 
       const svg = document.getElementById("timelineSvg");
       const judul = document.getElementById("judulGrafik").value || "Rekonstruksi Kronologi Urutan Kerja Proteksi";
-      const W = 1160, H = 560, mL = 110, mR = 110, axisY = 280;
+      const W = 1160, H = 580, mL = 110, mR = 110, axisY = 290;
 
       let grouped = [];
       res.events.forEach(ev => {
@@ -305,7 +357,7 @@
           grouped.push({ t: ev.t, jenis: ev.jenis, waktuStr: ev.waktuStr, cats: ev.catatan ? [ev.catatan] : [], items: [ev] });
         }
       });
-      grouped.sort((a, b) => a.t - b.t);
+      grouped.sort((a, b) => a.t - b.t || a.jenis.localeCompare(b.jenis));
 
       let minT = Math.min(0, ...grouped.map(g => g.t));
       let maxT = Math.max(0.2, ...grouped.map(g => g.t), ...res.pmtWindows.map(w => w.endT));
@@ -320,16 +372,19 @@
       const step = span <= 1 ? 0.2 : (span <= 3 ? 0.5 : Math.ceil(span / 8));
       for (let t = minT; t <= maxT + 0.0001; t += step) {
         const x = toX(t), z = Math.abs(t) < 0.0001;
-        html += `<line x1="${x}" y1="52" x2="${x}" y2="495" stroke="${z ? '#94a3b8' : '#e2e8f0'}" stroke-dasharray="${z ? '4,2' : '3,3'}"/><text x="${x}" y="518" text-anchor="middle" font-size="12.5" font-weight="${z ? '700' : '400'}" fill="#475569">${t.toFixed(1)}</text>`;
+        html += `<line x1="${x}" y1="52" x2="${x}" y2="515" stroke="${z ? '#94a3b8' : '#e2e8f0'}" stroke-dasharray="${z ? '4,2' : '3,3'}"/><text x="${x}" y="538" text-anchor="middle" font-size="12.5" font-weight="${z ? '700' : '400'}" fill="#475569">${t.toFixed(1)}</text>`;
       }
-      html += `<line x1="${mL-30}" y1="495" x2="${W-mR+30}" y2="495" stroke="#cbd5e1" stroke-width="1.5"/><text x="${W/2}" y="542" text-anchor="middle" font-size="12.5" fill="#475569">Waktu Relatif Sejak Acuan Gangguan / Pickup (Detik)</text>`;
+      html += `<line x1="${mL-30}" y1="515" x2="${W-mR+30}" y2="515" stroke="#cbd5e1" stroke-width="1.5"/><text x="${W/2}" y="562" text-anchor="middle" font-size="12.5" fill="#475569">Waktu Relatif Sejak Acuan Gangguan / Pickup (Detik)</text>`;
 
+      // Jendela Buka PMT semua bay
       res.pmtWindows.forEach((w, i) => {
         const x1 = toX(w.startT), x2 = Math.max(toX(w.endT), x1 + 14), mid = (x1 + x2) / 2, offY = (i % 2 === 0) ? -68 : 74;
         html += `<rect x="${x1-3}" y="${axisY-50}" width="${(x2-x1)+6}" height="100" fill="#fee2e2" opacity="0.6" stroke="#fca5a5" rx="3"/><text x="${mid}" y="${axisY+offY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">Jendela PMT ${esc(w.relay)}</text><text x="${mid}" y="${axisY+offY+13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">(${w.ms} ms)</text>`;
       });
 
+      // Sumbu Horizontal
       html += `<line x1="${mL-30}" y1="${axisY}" x2="${W-mR+30}" y2="${axisY}" stroke="#94a3b8" stroke-width="3"/>`;
+
       const stMap = {
         PICKUP: { c: "#2563eb", bg: "#eff6ff", bd: "#3b82f6" },
         TRIP_UTAMA: { c: "#16a34a", bg: "#f0fdf4", bd: "#22c55e" },
@@ -337,9 +392,10 @@
         CB_OPEN: { c: "#334155", bg: "#f8fafc", bd: "#475569" }
       };
 
-      let topR = -999, botR = -999;
+      // Penempatan awal kotak yang cerdas agar tidak menumpuk di detik yang sama
+      let topSlots = [], botSlots = [];
       grouped.forEach((g, idx) => {
-        const cx = toX(g.t), st = stMap[g.jenis] || stMap.PICKUP, isTop = idx % 2 === 0;
+        const cx = toX(g.t), st = stMap[g.jenis] || stMap.PICKUP;
         const head = `t = ${g.t.toFixed(3).replace('.', ',')} s (${g.waktuStr.replace('.', ',')} WIB)`;
         const bayTxt = g.jenis === "PICKUP"
           ? "Pickup: " + g.items.map(i => `${i.relay} (${i.indikasi})`).join(", ")
@@ -347,25 +403,119 @@
         const l1 = bungkusTeks(bayTxt, 38), l2 = g.cats.length ? bungkusTeks(g.cats.join(" | "), 40) : [];
         const bW = 265, bH = 18 + (1 + l1.length + l2.length) * 16;
 
-        let bX = cx - bW / 2;
-        if (isTop) { if (bX < topR + 14) bX = topR + 14; if (bX + bW > W - 14) bX = W - 14 - bW; topR = bX + bW; }
-        else { if (bX < botR + 14) bX = botR + 14; if (bX + bW > W - 14) bX = W - 14 - bW; botR = bX + bW; }
+        // Pilih sisi (atas/bawah) yang lebih kosong di sekitar posisi cx
+        let bX = Math.max(14, Math.min(W - 14 - bW, cx - bW / 2));
+        const clashTop = topSlots.some(s => !(bX + bW + 10 < s.x || bX > s.x + s.w + 10));
+        const clashBot = botSlots.some(s => !(bX + bW + 10 < s.x || bX > s.x + s.w + 10));
 
-        const bY = isTop ? Math.max(52, axisY - 95 - bH) : Math.min(485 - bH, axisY + 95);
+        let isTop = (idx % 2 === 0);
+        if (isTop && clashTop && !clashBot) isTop = false;
+        else if (!isTop && clashBot && !clashTop) isTop = true;
+
+        let bY;
+        if (isTop) {
+          bY = Math.max(52, axisY - 95 - bH);
+          if (clashTop) bY = Math.max(46, bY - 82);
+          topSlots.push({ x: bX, w: bW });
+        } else {
+          bY = Math.min(505 - bH, axisY + 95);
+          if (clashBot) bY = Math.min(510 - bH, bY + 82);
+          botSlots.push({ x: bX, w: bW });
+        }
+
         const midX = bX + bW / 2;
-        html += `<line x1="${cx}" y1="${isTop ? axisY-7 : axisY+7}" x2="${midX}" y2="${isTop ? bY+bH : bY}" stroke="${st.bd}" stroke-width="1.8" stroke-dasharray="5,4"/><rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="6" fill="${st.bg}" stroke="${st.bd}" stroke-width="1.5"/><text x="${midX}" y="${bY+18}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${st.c}">${esc(head)}</text>`;
+        const anchorY = bY < axisY ? (bY + bH) : bY;
+
+        // Garis penghubung dinamis dengan ID khusus
+        html += `<line id="line-${idx}" x1="${cx}" y1="${axisY}" x2="${midX}" y2="${anchorY}" stroke="${st.bd}" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+
+        // Grup kotak yang bisa digeser (draggable)
+        html += `<g class="draggable-box" data-idx="${idx}" data-cx="${cx}" data-cy="${axisY}" data-bx="${bX}" data-by="${bY}" data-bw="${bW}" data-bh="${bH}">`;
+        html += `<rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="6" fill="${st.bg}" stroke="${st.bd}" stroke-width="1.6"/>`;
+        html += `<text x="${midX}" y="${bY+18}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${st.c}">${esc(head)}</text>`;
         let curY = bY + 34;
         l1.forEach(ln => { html += `<text x="${midX}" y="${curY}" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1e293b">${esc(ln)}</text>`; curY += 16; });
         l2.forEach(ln => { html += `<text x="${midX}" y="${curY}" text-anchor="middle" font-size="10.8" fill="${st.c}">${esc(ln)}</text>`; curY += 16; });
+        html += `</g>`;
       });
 
+      // Titik bulat di atas sumbu timeline (lapisan teratas)
       grouped.forEach(g => {
         const st = stMap[g.jenis] || stMap.PICKUP;
         html += `<circle cx="${toX(g.t)}" cy="${axisY}" r="6" fill="${st.c}" stroke="#fff" stroke-width="1.5"/>`;
       });
 
       svg.innerHTML = html;
+      aktifkanDragKotak(svg);
       card.scrollIntoView({ behavior: "smooth" });
+    }
+
+    // Fungsi Drag & Drop Kotak Keterangan di dalam SVG (Mouse & Touch HP)
+    function aktifkanDragKotak(svg) {
+      let selected = null;
+      let startMouse = { x: 0, y: 0 };
+      let currentOffset = { dx: 0, dy: 0 };
+
+      function getSvgPoint(evt) {
+        const pt = svg.createSVGPoint();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        pt.x = clientX;
+        pt.y = clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+      }
+
+      function onDown(evt) {
+        const grp = evt.target.closest(".draggable-box");
+        if (!grp) return;
+        evt.preventDefault();
+        selected = grp;
+        startMouse = getSvgPoint(evt);
+        currentOffset.dx = parseFloat(selected.getAttribute("data-dx")) || 0;
+        currentOffset.dy = parseFloat(selected.getAttribute("data-dy")) || 0;
+      }
+
+      function onMove(evt) {
+        if (!selected) return;
+        evt.preventDefault();
+        const cur = getSvgPoint(evt);
+        const dx = currentOffset.dx + (cur.x - startMouse.x);
+        const dy = currentOffset.dy + (cur.y - startMouse.y);
+
+        selected.setAttribute("transform", `translate(${dx}, ${dy})`);
+        selected.setAttribute("data-dx", dx);
+        selected.setAttribute("data-dy", dy);
+
+        // Perbarui ujung garis putus-putus agar selalu menempel ke sisi kotak yang paling dekat dengan sumbu
+        const idx = selected.getAttribute("data-idx");
+        const bx = parseFloat(selected.getAttribute("data-bx")) + dx;
+        const by = parseFloat(selected.getAttribute("data-by")) + dy;
+        const bw = parseFloat(selected.getAttribute("data-bw"));
+        const bh = parseFloat(selected.getAttribute("data-bh"));
+        const cy = parseFloat(selected.getAttribute("data-cy"));
+
+        const targetX = bx + bw / 2;
+        const boxCenterY = by + bh / 2;
+        const targetY = boxCenterY < cy ? (by + bh) : by;
+
+        const line = document.getElementById(`line-${idx}`);
+        if (line) {
+          line.setAttribute("x2", targetX);
+          line.setAttribute("y2", targetY);
+        }
+      }
+
+      function onUp() {
+        selected = null;
+      }
+
+      svg.onmousedown = onDown;
+      svg.onmousemove = onMove;
+      window.onmouseup = onUp;
+
+      svg.ontouchstart = onDown;
+      svg.ontouchmove = onMove;
+      window.ontouchend = onUp;
     }
 
     document.getElementById("btnTambah").addEventListener("click", tambahBaris);
@@ -393,7 +543,7 @@
     document.getElementById("btnPng").addEventListener("click", () => {
       const svgStr = new XMLSerializer().serializeToString(document.getElementById("timelineSvg"));
       const canvas = document.createElement("canvas");
-      canvas.width = 2320; canvas.height = 1120;
+      canvas.width = 2320; canvas.height = 1160;
       const ctx = canvas.getContext("2d"), img = new Image();
       const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" }));
       img.onload = () => {
